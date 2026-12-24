@@ -23,7 +23,7 @@ stage2:
     mov si, banner
     call puts
 
-.main:
+main:
     mov si, prompt
     call puts
     mov di, cmdline
@@ -31,7 +31,7 @@ stage2:
     call upcase
     call parse
     cmp byte [si], 0
-    je .main
+    je main
 
     mov di, s_help
     call streq
@@ -68,7 +68,7 @@ stage2:
     jc c_off
     mov si, m_unk
     call puts
-    jmp .main
+    jmp main
 
 ; ---------------------------------------------------------- commands
 c_help:
@@ -118,9 +118,9 @@ c_time:
     jmp main
 
 c_part:
-    xor cx, cx
+    xor bp, bp
 .l: mov bx, 0x7DBE
-    mov ax, cx
+    mov ax, bp
     shl ax, 4
     add bx, ax
     mov al, [bx]
@@ -138,8 +138,8 @@ c_part:
     mov eax, [bx+12]
     call puthex32
     call newline
-    inc cx
-    cmp cx, 4
+    inc bp
+    cmp bp, 4
     jb .l
     jmp main
 
@@ -176,8 +176,8 @@ c_eyes:
     or al, al
     jz .done
     push ax
-    mov ah, 2
     xor bh, bh
+    mov ah, 2
     int 0x10
     pop ax
     mov bl, 0x0F
@@ -401,8 +401,7 @@ hexnib:
 
 puthex8:
     push ax
-    mov cl, 4
-    shr al, cl
+    shr al, 4
     call hexnib
     pop ax
     call hexnib
@@ -425,6 +424,18 @@ puthex32:
     ret
 
 ; ---------------------------------------------------------- data
+s_help:    db "HELP", 0
+s_cls:     db "CLS", 0
+s_ver:     db "VER", 0
+s_time:    db "TIME", 0
+s_part:    db "PART", 0
+s_dump:    db "DUMP", 0
+s_eyes:    db "EYES", 0
+s_boot:    db "BOOT", 0
+s_restore: db "RESTORE", 0
+s_reboot:  db "REBOOT", 0
+s_off:     db "OFF", 0
+
 banner: db "NVirus BIOS CLI  v1.0", 13, 10
         db "MBR hijacked. BOOT chains the original loader, RESTORE puts it back.", 13, 10, 13, 10, 0
 prompt: db "NV> ", 0
