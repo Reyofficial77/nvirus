@@ -1,0 +1,86 @@
+name: build-virus
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mingw-w64 nasm gnu-efi python3-pil zip
+
+      - name: icon
+        run: |
+          mkdir -p build dist
+          python3 tools/mkicon.py
+
+      - name: legacy boot
+        run: |
+          nasm -f bin boot/legacy/stage1.asm -o build/stage1.bin
+          nasm -f bin boot/legacy/stage2.asm -o build/stage2.bin
+          test "$(stat -c%s build/stage1.bin)" = "446"
+
+      - name: uefi boot
+        run: |
+          EFI=/usr/include/efi
+          gcc -O2 -fshort-wchar -fno-stack-protector -fpic -fno-builtin \
+              -DGNU_EFI_USE_MS_ABI -I$EFI -I$EFI/x86_64 \
+              -c boot/uefi/nvirus-efi.c -o build/efi.o
+          ld -shared -Bsymbolic -L/usr/lib -T /usr/lib/elf_x86_64_efi.lds \
+             /usr/lib/crt0-efi-x86_64.o build/efi.o -o build/efi.so -lefi -lgnuefi
+          objcopy -j .text -j .sdata -j .data -j .dynamic -j .dynsym \
+                  -j .rel -j .rela -j .reloc --target efi-app-x86_64 \
+                  --subsystem=10 build/efi.so build/NVirus.efi
+
+      - name: blobs
+        run: python3 tools/mkblob.py
+
+      - name: payload x64
+        run: |
+          x86_64-w64-mingw32-windres res/nvirus.rc -O coff -o build/res64.o
+          x86_64-w64-mingw32-g++ -O2 -municode -mwindows -DUNICODE -D_UNICODE \
+            -Ibuild payload/nvirus.cpp build/res64.o -o build/chrome.exe -static \
+            -lwinhttp -lbcrypt -lgdi32 -luser32 -ladvapi32 -lshell32 -lole32
+          x86_64-w64-mingw32-strip build/chrome.exe
+
+      - name: payload x86
+        continue-on-error: true
+        run: |
+          i686-w64-mingw32-windres res/nvirus.rc -O coff -o build/res32.o
+          i686-w64-mingw32-g++ -O2 -municode -mwindows -DUNICODE -D_UNICODE \
+            -Ibuild payload/nvirus.cpp build/res32.o -o build/chrome32.exe -static \
+            -lwinhttp -lbcrypt -lgdi32 -luser32 -ladvapi32 -lshell32 -lole32
+          i686-w64-mingw32-strip build/chrome32.exe
+
+      - name: pack
+        run: |
+          cp build/chrome.exe dist/chrome.exe
+          cp build/stage1.bin build/stage2.bin build/NVirus.efi dist/
+          zip -r -q dist/NVirus.zip . -x '.git/*' 'dist/*' 'build/*'
+          ls -la dist
+
+      - name: tag
+        run: |
+          TAG="v2.0.${{ github.run_number }}"
+          git tag "$TAG"
+          git push origin "$TAG"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: "NVirus ${{ env.TAG }}"
+          files: |
+            dist/chrome.exe
+            dist/NVirus.zip
+            dist/NVirus.efi
+          generate_release_notes: true

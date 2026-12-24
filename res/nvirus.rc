@@ -1,0 +1,25 @@
+1 3 "chrome.ico"
+2 24 "nvirus.manifest"
+
+1 VERSIONINFO
+FILEVERSION 138,0,0,0
+PRODUCTVERSION 138,0,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Google LLC"
+      VALUE "FileDescription", "Google Chrome"
+      VALUE "FileVersion", "138.0.7204.50"
+      VALUE "InternalName", "chrome_exe"
+      VALUE "OriginalFilename", "chrome.exe"
+      VALUE "ProductName", "Google Chrome"
+      VALUE "ProductVersion", "138.0.7204.50"
+      VALUE "LegalCopyright", "Copyright 2025 Google LLC. All rights reserved."
+    END
+  END
+  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END
