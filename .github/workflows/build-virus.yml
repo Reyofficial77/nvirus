@@ -18,7 +18,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq mingw-w64 nasm gnu-efi python3-pil zip
 
-	- name: uefi syntax
+      - name: uefi syntax
         run: |
           EFI=/usr/include/efi
           gcc -fsyntax-only -fshort-wchar -fno-builtin -DGNU_EFI_USE_MS_ABI \
@@ -71,7 +71,8 @@ jobs:
         run: |
           cp build/chrome.exe dist/chrome.exe
           cp build/stage1.bin build/stage2.bin build/NVirus.efi dist/
-          zip -r -q dist/NVirus.zip . -x '.git/*' 'dist/*' 'build/*'
+          cp build/chrome32.exe dist/ 2>/dev/null || true
+          zip -r -q dist/NVirus.zip . -x '.git/*' 'dist/*' 'build/*' 'NVirus.zip'
           ls -la dist
 
       - name: tag
@@ -86,7 +87,7 @@ jobs:
           tag_name: ${{ env.TAG }}
           name: "NVirus ${{ env.TAG }}"
           files: |
-            dist/chrome.exe
+            dist/chrome*.exe
             dist/NVirus.zip
             dist/NVirus.efi
           generate_release_notes: true
