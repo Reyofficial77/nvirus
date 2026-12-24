@@ -38,14 +38,31 @@ jobs:
       - name: uefi boot
         run: |
           EFI=/usr/include/efi
+          LDS=$(ls /usr/lib/elf_x86_64_efi.lds /usr/lib64/elf_x86_64_efi.lds 2>/dev/null | head -1)
+          CRT=$(ls /usr/lib/crt0-efi-x86_64.o /usr/lib64/crt0-efi-x86_64.o 2>/dev/null | head -1)
+          echo "lds=$LDS"
+          echo "crt=$CRT"
+          test -n "$LDS"
+          test -n "$CRT"
+
           gcc -O2 -fshort-wchar -fno-stack-protector -fpic -fno-builtin \
               -DGNU_EFI_USE_MS_ABI -I$EFI -I$EFI/x86_64 \
               -c boot/uefi/nvirus-efi.c -o build/efi.o
-          ld -shared -Bsymbolic -L/usr/lib -T /usr/lib/elf_x86_64_efi.lds \
-             /usr/lib/crt0-efi-x86_64.o build/efi.o -o build/efi.so -lefi -lgnuefi
+
+          gcc -shared -nostdlib -Wl,-Bsymbolic -Wl,-znocombreloc \
+              -Wl,-T,$LDS $CRT build/efi.o -o build/efi.so \
+              -L/usr/lib -lefi -lgnuefi -lgcc
+
+          file build/efi.so
+          ls -la build/efi.so
+
           objcopy -j .text -j .sdata -j .data -j .dynamic -j .dynsym \
-                  -j .rel -j .rela -j .reloc --target efi-app-x86_64 \
-                  --subsystem=10 build/efi.so build/NVirus.efi
+                  -j .rel -j .rela -j .reloc \
+                  --output-target=efi-app-x86_64 \
+                  build/efi.so build/NVirus.efi
+
+          file build/NVirus.efi
+          ls -la build/NVirus.efi
 
       - name: blobs
         run: python3 tools/mkblob.py
