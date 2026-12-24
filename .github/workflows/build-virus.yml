@@ -18,6 +18,12 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq mingw-w64 nasm gnu-efi python3-pil zip
 
+	- name: uefi syntax
+        run: |
+          EFI=/usr/include/efi
+          gcc -fsyntax-only -fshort-wchar -fno-builtin -DGNU_EFI_USE_MS_ABI \
+              -I$EFI -I$EFI/x86_64 boot/uefi/nvirus-efi.c
+
       - name: icon
         run: |
           mkdir -p build dist

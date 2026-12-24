@@ -1,4 +1,5 @@
 // NVirus UEFI CLI - hijacks \EFI\Microsoft\Boot\bootmgfw.efi, keeps a backup.
+#include <efi.h>
 #include <efilib.h>
 
 #define BAKDIR  L"\\EFI\\NVirus"
